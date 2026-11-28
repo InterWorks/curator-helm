@@ -14,7 +14,7 @@ jobs:
       # Installs the tools pinned in mise.toml (notably helm) so CI matches
       # what developers run locally.
       - name: Set up tools via mise
-        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
 
       - name: Install helm-unittest plugin
         run: helm plugin install --verify=false https://github.com/helm-unittest/helm-unittest --version v1.1.1
