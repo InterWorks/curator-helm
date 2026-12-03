@@ -7,7 +7,7 @@
 {{ with (first .Values.ingress.hosts) -}}
 - name: APP_URL
   # Must include the scheme. Laravel/Winter falls back to APP_URL for URL generation whenever there is
-  # no HTTP request -- notably the `artisan schedule:run` CronJob and the cache-warm jobs it drains. A
+  # no HTTP request -- notably the `artisan schedule:run` scheduler and the cache-warm jobs it drains. A
   # scheme-less APP_URL makes those CLI-context renders emit host-only, scheme-less links (e.g.
   # "example.com/dashboard/x"), which browsers resolve relative to the current page into a doubled host
   # ("example.com/example.com/dashboard/x") and Curator then 404s. Ingress always terminates TLS here.
@@ -388,4 +388,4 @@
         name: {{ .key }}
         key: {{ .value }}
 {{- end }}
-{{- end -}}
+{{- end -}}

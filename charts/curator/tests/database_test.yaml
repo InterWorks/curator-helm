@@ -5,7 +5,7 @@
 suite: test curator.database
 templates:
   - deployment.yaml
-  - cronjob.yaml
+  - scheduler.yaml
   - job-db-migrate-install.yaml
   - job-db-migrate-upgrade.yaml
 values:
@@ -45,14 +45,14 @@ tests:
                 name: abnormally-vigorously-absolute-aardvark-mariadb
                 key: password
 
-  - it: points the CronJob at host
+  - it: points the scheduler at host
     set:
       curator.database.host: curator-maxscale.curator-mariadb
       curator.database.directHost: curator-mariadb-primary.curator-mariadb
-    template: cronjob.yaml
+    template: scheduler.yaml
     asserts:
       - contains:
-          path: spec.jobTemplate.spec.template.spec.containers[0].env
+          path: spec.template.spec.containers[0].env
           content:
             name: DB_HOST
             value: curator-maxscale.curator-mariadb
@@ -142,8 +142,8 @@ tests:
     set:
       mariadbOperator.mariadbNamespace: curator-mariadb
     # Every DB-wired workload trips the guard; helm-unittest attributes the render
-    # failure to a single one, here the upgrade migrate job.
-    template: job-db-migrate-upgrade.yaml
+    # failure to a single one, here the scheduler.
+    template: scheduler.yaml
     asserts:
       - failedTemplate:
           errorPattern: "mariadbOperator was removed in chart 5.0.0"
