@@ -20,7 +20,7 @@ InterWorks' **Curator** (a Laravel/PHP app) onto Kubernetes. The chart is the
 only product here; everything else in the repo exists to test, document, and
 release it.
 
-- `charts/curator/templates/` renders the Deployment, CronJob, bootstrap Jobs,
+- `charts/curator/templates/` renders the server Deployment, the scheduler Deployment, bootstrap Jobs,
   Service, Ingress, HPA, PDB, PVC, ServiceAccount, ExternalSecrets, and the
   mariadb-operator `Database` / `User` / `Grant` / `Backup` resources.
 - `charts/curator/values.yaml` is the public interface, `values.schema.json`
@@ -107,9 +107,9 @@ these checks already enforce.
   charts/curator`. A rendering failure or a broken assertion fails the PR, so
   don't re-flag Go-template syntax errors or output that a green suite
   already pins.
-  **Caveat, and it is a big one:** suites exist only for `deployment`, `hpa`,
+  **Caveat, and it is a big one:** suites exist only for `deployment`, `scheduler`, `hpa`,
   `ingress`, `pdb`, `service`, and `serviceaccount`, and each suite exercises
-  one set of values. `cronjob.yaml`, `job-db-migrate-install.yaml`,
+  one set of values. `job-db-migrate-install.yaml`,
   `job-db-migrate-upgrade.yaml`, `configmap.yaml`, `pvc.yaml`, the
   `externalsecrets-*` and `mariadb-*` templates, and every conditional branch no suite sets
   (`persistence.s3.enabled`, `autoscaling.enabled`, `maxscaleEndpoint`,
@@ -192,7 +192,7 @@ suggests.
   render: a wrong default silently routes a site to the wrong database.
 - **`DB_HOST` is set in four places and is not part of the shared env
   block.** `_env.tpl`'s `env.environment` deliberately omits it;
-  `deployment.yaml` and `cronjob.yaml` use `curator.dbHost`, while
+  `deployment.yaml` and `scheduler.yaml` use `curator.dbHost`, while
   the two db-migrate Jobs (`_job-db-migrate.tpl`) use `curator.dbDirectHost`.
   Flag any new pod spec that includes `env.environment` without also setting
   `DB_HOST`.

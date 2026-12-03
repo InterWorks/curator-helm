@@ -2,7 +2,7 @@
 suite: test extraVolumes, extraVolumeMounts and job imagePullSecrets
 templates:
   - deployment.yaml
-  - cronjob.yaml
+  - scheduler.yaml
   - job-db-migrate-install.yaml
   - job-db-migrate-upgrade.yaml
 values:
@@ -43,15 +43,15 @@ tests:
           path: spec.template.spec.volumes[0].name
           value: framework
 
-  - it: adds the volume and mount to the schedule:run CronJob
-    template: cronjob.yaml
+  - it: adds the volume and mount to the scheduler Deployment
+    template: scheduler.yaml
     set: *imageVolume
     asserts:
       - contains:
-          path: spec.jobTemplate.spec.template.spec.volumes
+          path: spec.template.spec.volumes
           content: *volume
       - contains:
-          path: spec.jobTemplate.spec.template.spec.containers[0].volumeMounts
+          path: spec.template.spec.containers[0].volumeMounts
           content: *mount
 
   - it: adds the volume and mount to the install db-migrate hook Job
@@ -100,7 +100,7 @@ tests:
           path: spec.template.spec.imagePullSecrets
         template: job-db-migrate-upgrade.yaml
 
-  - it: passes imagePullSecrets to both hook Jobs, matching the Deployment and CronJob
+  - it: passes imagePullSecrets to both hook Jobs, matching the server and scheduler Deployments
     set:
       imagePullSecrets:
         - name: ghcr-pull
@@ -118,6 +118,6 @@ tests:
           value: [{name: ghcr-pull}]
         template: deployment.yaml
       - equal:
-          path: spec.jobTemplate.spec.template.spec.imagePullSecrets
+          path: spec.template.spec.imagePullSecrets
           value: [{name: ghcr-pull}]
-        template: cronjob.yaml
+        template: scheduler.yaml
