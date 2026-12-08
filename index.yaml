@@ -3,6 +3,17 @@ entries:
   curator:
   - apiVersion: v2
     appVersion: 2026.10-04
+    created: "2026-12-08T18:55:57.515442259Z"
+    description: A Helm chart for Curator in a Container in Kubernetes
+    digest: 8bf67dffe4e0b518c28f9a81a36576b89903248308c419716e6f3a945d03e7e5
+    icon: https://curator.interworks.com/storage/app/uploads/public/5f4/2f8/79d/thumb_464_32_32_0_0_crop.png
+    name: curator
+    type: application
+    urls:
+    - https://github.com/InterWorks/curator-helm/releases/download/curator-6.0.0/curator-6.0.0.tgz
+    version: 6.0.0
+  - apiVersion: v2
+    appVersion: 2026.10-04
     created: "2026-11-13T18:32:58.087496755Z"
     description: A Helm chart for Curator in a Container in Kubernetes
     digest: ccb044ba7054c38545669294f832ac125dd1e7c706f8897121e58e4e863848d8
@@ -430,4 +441,4 @@ entries:
     urls:
     - https://github.com/InterWorks/curator-helm/releases/download/curator-1.0.0/curator-1.0.0.tgz
     version: 1.0.0
-generated: "2026-11-13T18:32:58.087656179Z"
+generated: "2026-12-08T18:55:57.515636343Z"
