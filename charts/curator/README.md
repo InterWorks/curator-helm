@@ -14,10 +14,6 @@ A Helm chart for Curator in a Container in Kubernetes
 | autoscaling.maxReplicas | string | `nil` | maximum number of replicas |
 | autoscaling.metrics | list | `[]` | scaling metrics |
 | autoscaling.minReplicas | string | `nil` | minimum number of replicas |
-| cronjob.affinity | object | `{}` |  |
-| cronjob.env | object | `{}` |  |
-| cronjob.nodeSelector | object | `{}` |  |
-| cronjob.successfulJobsHistoryLimit | int | `1` |  |
 | curator.app | object | `{"appKeySecret":{"key":null,"name":null},"debug":null}` | environment variables to pass into app.php |
 | curator.auth.existingSecret | string | `"curator-auth"` | secret to use for initial admin user |
 | curator.cache | object | `{"driver":null,"host":null,"port":null,"prefix":null,"redis":{"enabled":false,"host":null,"passwordSecretRef":{"key":null,"name":null},"port":null,"tls":{"caFile":null,"enabled":false,"verifyPeer":null},"username":null}}` | environment variables to pass into cache.php |
@@ -40,7 +36,7 @@ A Helm chart for Curator in a Container in Kubernetes
 | curator.database.connection | string | `nil` | database driver (DB_CONNECTION), only set this to override the app's default |
 | curator.database.databaseName | string | `nil` | database name (DB_DATABASE). Required. |
 | curator.database.directHost | string | `nil` | host for the db-migrate hook jobs, so DDL bypasses MaxScale, e.g. `curator-mariadb-primary.curator-mariadb`. Defaults to `host`. |
-| curator.database.host | string | `nil` | database host the app and CronJob connect to, e.g. `curator-maxscale.curator-mariadb` or `curator-mariadb-primary.<namespace>`. Required. |
+| curator.database.host | string | `nil` | database host the app and the scheduler connect to, e.g. `curator-maxscale.curator-mariadb` or `curator-mariadb-primary.<namespace>`. Required. |
 | curator.database.password.secretKeyRef | object | `{"key":"password","name":null}` | Secret holding the database user's password (DB_PASSWORD). `name` is required. |
 | curator.database.port | string | `nil` | database port, only set this if the database is not listening on the connection's default port |
 | curator.database.username | string | `nil` | database user (DB_USERNAME). Required. |
@@ -111,7 +107,7 @@ A Helm chart for Curator in a Container in Kubernetes
 | curator.startupProbe.timeoutSeconds | int | `5` | Timeout for probe |
 | environment | string | `"prod"` | Environment type (prod, qa, or dev). Used for cache prefix, database defaults, and resource sizing |
 | extraVolumeMounts | list | `[]` | Extra volumeMounts appended to the Curator container in every pod that gets `extraVolumes`. |
-| extraVolumes | list | `[]` | Extra volumes appended to every pod that runs Curator code: the server Deployment, the `schedule:run` CronJob, and the install and upgrade `db-migrate` hook Jobs. Pair each with an `extraVolumeMounts` entry. |
+| extraVolumes | list | `[]` | Extra volumes appended to every pod that runs Curator code: the server Deployment, the scheduler Deployment, and the install and upgrade `db-migrate` hook Jobs. Pair each with an `extraVolumeMounts` entry. |
 | fullnameOverride | string | `""` | Overrides the full name of the chart, default is the name of the release |
 | image | object | `{"pullPolicy":"IfNotPresent","registry":"ghcr.io/interworks","repository":"curator","tag":"2026.10-04@sha256:9d520926aaad04cface06cd64e9cbd9bd616df62ee729ab4f36c38c4ab140a95"}` | Image configuration |
 | image.pullPolicy | string | `"IfNotPresent"` | Image Pull Policy |
@@ -151,6 +147,12 @@ A Helm chart for Curator in a Container in Kubernetes
 | scaleToZero.sablierUrl | string | `"http://sablier-sablier.sablier:10000"` | Sablier server URL, as reached from Traefik |
 | scaleToZero.sessionDuration | string | `"30m"` | How long the site stays up after its last request |
 | scaleToZero.theme | string | `"curator"` | Waiting page theme, by name; it must be loaded by the Sablier server |
+| scheduler.affinity | object | `{}` | Affinity for the scheduler pod |
+| scheduler.env | object | `{}` | Extra environment variables for the scheduler container |
+| scheduler.nodeSelector | object | `{}` | Node selector for the scheduler pod |
+| scheduler.resources | object | `{"limits":{"memory":"512Mi"},"requests":{"cpu":"10m","memory":"128Mi"}}` | Resources for the scheduler container. Requests are sized to a typical `schedule:run` (about 90Mi and well under 10m CPU on average). No CPU limit: it would stretch a run past its minute |
+| scheduler.stalledAfterSeconds | int | `3600` | Restart the scheduler container when a single `schedule:run` has not returned after this many seconds. Keep it above the longest scheduled task that runs in the foreground |
+| scheduler.tolerations | list | `[]` | Tolerations for the scheduler pod |
 | securityContext | object | `{}` |  |
 | service.port | int | `8080` | Service Port |
 | service.type | string | `"ClusterIP"` | Service Type |

@@ -51,6 +51,18 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{/*
+Selector labels for the scheduler pod. The name and instance values are deliberately not those
+of the server pods: Services, PodDisruptionBudgets, topology spread constraints and affinity
+terms across the fleet select the server by `app.kubernetes.io/instance: <release>` alone, and
+must never match the scheduler.
+*/}}
+{{- define "curator.scheduler.selectorLabels" -}}
+app.kubernetes.io/name: {{ printf "%s-cron" (include "curator.name" .) | trunc 63 | trimSuffix "-" }}
+app.kubernetes.io/instance: {{ printf "%s-cron" .Release.Name | trunc 63 | trimSuffix "-" }}
+app.kubernetes.io/component: scheduler
+{{- end }}
+
+{{/*
 Create the name of the service account to use
 */}}
 {{- define "curator.serviceAccountName" -}}

@@ -1,0 +1,138 @@
+{{- if hasKey .Values "cronjob" }}
+{{- fail "cronjob.* was removed in chart 6.0.0: the every-minute CronJob is now an always-running scheduler Deployment. Rename cronjob.affinity, cronjob.env, cronjob.nodeSelector and cronjob.tolerations to scheduler.*, and drop cronjob.successfulJobsHistoryLimit." }}
+{{- end }}
+{{- /*
+The Laravel scheduler. Up to chart 5.x this was a CronJob that started a new pod every minute
+for every site. On a node that took most of those pod starts, the pods' first connections failed
+(memcached "SERVER HAS FAILED" errors on up to a third of the runs). One long-lived pod per
+release has no per-minute pod start at all.
+*/}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "curator.fullname" . }}-cron
+  labels:
+    helm.sh/chart: {{ include "curator.chart" . }}
+    {{- include "curator.scheduler.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  # Exactly one scheduler per release. Recreate, not a rolling update: two schedulers running at
+  # once would run every scheduled task twice.
+  replicas: 1
+  strategy:
+    type: Recreate
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels:
+      {{- include "curator.scheduler.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "curator.scheduler.selectorLabels" . | nindent 8 }}
+        # Opts the scheduler pod out of the platform's Kyverno guardrails, as the CronJob pods
+        # were: it serves no traffic, so it has no readiness probe.
+        guardrails.interworks.com/exempt: "true"
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "curator.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- with .Values.scheduler.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.scheduler.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.scheduler.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: schedule-run
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - /bin/sh
+            - -c
+            # Runs `schedule:run` at the start of every minute and waits for it to return before
+            # the next one, so runs never overlap (what `concurrencyPolicy: Forbid` gave the
+            # CronJob). A run that takes longer than a minute skips the minutes it covers. The
+            # heartbeat file is touched before each run; the liveness probe reads its age.
+            - |
+              heartbeat=/var/www/html/storage/framework/scheduler-heartbeat
+              pid=
+              trap 'if [ -n "$pid" ]; then kill -TERM "$pid" 2>/dev/null; fi; exit 0' TERM INT
+              while true; do
+                touch "$heartbeat"
+                php /var/www/html/artisan schedule:run &
+                pid=$!
+                wait "$pid"
+                sleep $((60 - $(date +%s) % 60)) &
+                pid=$!
+                wait "$pid"
+              done
+          livenessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - test $(( $(date +%s) - $(stat -c %Y /var/www/html/storage/framework/scheduler-heartbeat) )) -lt {{ int .Values.scheduler.stalledAfterSeconds }}
+            periodSeconds: 60
+            timeoutSeconds: 5
+            failureThreshold: 3
+          env:
+            {{- include "env.environment" . | nindent 12 }}
+            - name: DB_HOST
+              value: {{ include "curator.dbHost" . }}
+            {{- range $key, $value := .Values.scheduler.env }}
+            - name: "{{ $key }}"
+              value: "{{ $value }}"
+            {{- end }}
+          {{- with .Values.scheduler.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: framework
+              mountPath: /var/www/html/storage/framework
+            - name: logs
+              mountPath: /var/www/html/storage/logs
+            - name: temp
+              mountPath: /var/www/html/storage/temp
+            - name: cms
+              mountPath: /var/www/html/storage/cms
+            - name: data
+              mountPath: /var/www/html/storage/app
+              {{- if .Values.persistence.subPath}}
+              subPath: {{ .Values.persistence.subPath }}
+              {{- end }}
+            {{- with .Values.extraVolumeMounts }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+      volumes:
+        {{- if (and .Values.persistence.enabled (not .Values.persistence.s3.enabled)) }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ printf "%s-%s" "data" .Release.Name }}
+        {{- else }}
+        - name: data
+          emptyDir:
+        {{- end }}
+        - name: framework
+          emptyDir:
+        - name: logs
+          emptyDir:
+        - name: temp
+          emptyDir:
+        - name: cms
+          emptyDir:
+        {{- with .Values.extraVolumes }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
