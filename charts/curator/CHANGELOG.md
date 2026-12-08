@@ -11,6 +11,17 @@
 
 * **helm-chart:** add Sentry environment variables to deployments ([2a2d3d3](https://github.com/interworks/curator-helm/commit/2a2d3d3faa8eb1627c7f146063f6cdfc5e214e88))
 
+## [6.0.0](https://github.com/InterWorks/curator-helm/compare/v5.3.0...v6.0.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* the CronJob is removed and the `cronjob.*` values are renamed to `scheduler.*` (`cronjob.successfulJobsHistoryLimit` is dropped). A release that still sets `cronjob` fails to render. The scheduler pod requests 10m CPU and 128Mi by default, with a 512Mi memory limit, through the new `scheduler.resources`.
+
+### Features
+
+* run the scheduler as an always-running Deployment instead of a CronJob ([#194](https://github.com/InterWorks/curator-helm/issues/194)) ([37e6869](https://github.com/InterWorks/curator-helm/commit/37e68694b82a1b1c093c6b66ddbf29c0c2fe6b2b))
+
 ## [5.3.0](https://github.com/InterWorks/curator-helm/compare/v5.2.0...v5.3.0) (2026-11-13)
 
 
